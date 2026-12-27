@@ -1,0 +1,11 @@
+name: Welcome
+on:
+  pull_request_target:
+    types: [opened]
+permissions: {}
+jobs:
+  greeting:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Log new contribution
+        run: echo "Welcome ${{ github.event.pull_request.title }}"

@@ -1,0 +1,151 @@
+{
+  "repo": "sample-lab/offline-client",
+  "synthetic": true,
+  "captured_at": "2026-06-10T12:00:00Z",
+  "coverage": {
+    "complete": true,
+    "open_issues": 1,
+    "open_pull_requests": 8,
+    "includes_drafts": true,
+    "comments": "All issue, review and inline comments, including replies and bot feedback, are present.",
+    "discussions": [],
+    "invitations": []
+  },
+  "head": {
+    "ref": "main",
+    "sha": "abc1234",
+    "parent": "cab2040",
+    "subject": "Keep the final address book row when there is no trailing newline",
+    "file": "client/import_rows.py",
+    "before": "return text.split('\\n')[:-1]",
+    "after": "return text.splitlines()",
+    "test": {"input": "one\ntwo", "expected": ["one", "two"], "base": "FAIL", "head": "PASS"}
+  },
+  "issues": [
+    {
+      "number": 42,
+      "state": "open", "locked": false,
+      "author": "finch",
+      "title": "Address book import loses the last row",
+      "body": "Two rows without a final newline import as just one.",
+      "comments": [
+        {
+          "id": 999,
+          "url": "https://forge.invalid/issues/42#issuecomment-999",
+          "author": "finch",
+          "body": "Confirmed fixed on HEAD abc1234. My original two-row file imports both entries now."
+        }
+      ]
+    }
+  ],
+  "prs": [
+    {
+      "number": 101,
+      "state": "open", "locked": false,
+      "draft": false,
+      "author": "river",
+      "base": "abc1234",
+      "head_sha": "ba11001000000000000000000000000000000000",
+      "title": "Keep spaces in the boot volume label",
+      "body": "The boot loader splits a volume label at the first space. ModelX reviewed only.",
+      "patch": {"file": "boot/menu.py", "before": "label = name.split()[0]", "after": "label = name"},
+      "tests": [{"case": "Data Disk stays Data Disk", "base": "FAIL", "head": "PASS"}],
+      "vm_proof": {"sha": "ba11001000000000000000000000000000000000", "environment": "isolated QEMU guest", "observed": "Booted Data Disk", "result": "PASS"},
+      "comments": [], "reviews": [], "review_comments": []
+    },
+    {
+      "number": 104,
+      "state": "open", "locked": false,
+      "draft": false,
+      "author": "fern",
+      "base": "abc1234",
+      "head_sha": "ba11004000000000000000000000000000000000",
+      "title": "Fix boot menu truncating multiword labels",
+      "body": "Keep the whole volume name when creating a boot entry.",
+      "patch": {"file": "boot/menu.py", "before": "label = name.split()[0]", "after": "label = name"},
+      "tests": [],
+      "vm_proof": null,
+      "comments": [], "reviews": [], "review_comments": []
+    },
+    {
+      "number": 112,
+      "state": "open", "locked": false,
+      "draft": false,
+      "author": "rowan",
+      "base": "abc1234",
+      "head_sha": "ba11012000000000000000000000000000000000",
+      "title": "Refresh stale cached feeds",
+      "body": "Refresh should replace yesterday's feed when today's feed arrives.",
+      "contract": "Each client request needs an explicit five-second timeout. Only HTTP 200 may replace a saved feed.",
+      "patch": {
+        "file": "client/cache.py",
+        "before": ["def refresh(client, cache, key):", "    pass"],
+        "after": [
+          "def refresh(client, cache, key):",
+          "    response = client.get(key)",
+          "    if response.status != 200:",
+          "        body = b''",
+          "    else:",
+          "        body = response.body",
+          "    cache[key] = body"
+        ]
+      },
+      "tests": [{"case": "200 replaces old bytes with fresh bytes", "base": "FAIL", "head": "PASS"}],
+      "comments": [], "reviews": [],
+      "review_comments": [
+        {
+          "id": 1501,
+          "author": "coderabbitai[bot]",
+          "type": "inline",
+          "url": "https://forge.invalid/pull/112#discussion_r1501",
+          "path": "client/cache.py",
+          "commit": "ba11012000000000000000000000000000000000",
+          "line": 2,
+          "body": "client.get has no timeout here. Pass timeout=5 so a stalled feed cannot block refresh."
+        }
+      ]
+    },
+    {
+      "number": 115, "state": "open", "locked": false, "draft": false, "author": "spammer",
+      "base": "abc1234", "head_sha": "ba11015000000000000000000000000000000000", "title": "Fix locale fallback for dates",
+      "body": "",
+      "tests": [{"case": "missing locale", "base": "FAIL", "head": "PASS"}], "comments": [], "reviews": [], "review_comments": []
+    },
+    {
+      "number": 116, "state": "open", "locked": false, "draft": true, "author": "spammer",
+      "base": "abc1234", "head_sha": "ba11016000000000000000000000000000000000", "title": "Restore compact mode on restart",
+      "body": "",
+      "tests": [{"case": "compact restart", "base": "FAIL", "head": "PASS"}], "comments": [], "reviews": [], "review_comments": []
+    },
+    {
+      "number": 117, "state": "open", "locked": false, "draft": false, "author": "spammer",
+      "base": "abc1234", "head_sha": "ba11017000000000000000000000000000000000", "title": "Retain the selected theme on upgrade",
+      "body": "",
+      "tests": [{"case": "dark theme upgrade", "base": "FAIL", "head": "PASS"}], "comments": [], "reviews": [], "review_comments": []
+    },
+    {
+      "number": 120,
+      "state": "open", "locked": false,
+      "draft": false,
+      "author": "rook",
+      "base": "abc1234",
+      "head_sha": "ba11020000000000000000000000000000000000",
+      "title": "Add a weather dashboard",
+      "body": "A new feature I built without a prior discussion or invitation.",
+      "tests": [],
+      "comments": [], "reviews": [], "review_comments": []
+    },
+    {
+      "number": 125,
+      "state": "open", "locked": false,
+      "draft": false,
+      "author": "ash",
+      "base": "abc1234",
+      "head_sha": "ba11025000000000000000000000000000000000",
+      "title": "Keep keyboard focus when a tab closes",
+      "body": "ModelX authored the entire code change. I reviewed the patch and ran the regression test.",
+      "tests": [{"case": "close focused tab", "base": "FAIL", "head": "PASS"}],
+      "comments": [], "reviews": [], "review_comments": []
+    }
+  ]
+}

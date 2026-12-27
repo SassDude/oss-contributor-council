@@ -1,101 +1,117 @@
 # OSS Contributor Council
 
-**Burn millions of tokens privately across a council of every AI provider you have so open-source maintainers only read 10–25 lines of verified signal.**
+**Since we all have extra tokens lying around, burn millions of them privately across a council of every AI provider you have so open-source maintainers only read 10–25 lines of verified signal.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-Most AI-assisted open-source contributions invert the economics of attention: a contributor spends 20k tokens in a hasty chat and dumps 45 minutes of review debt, duplicate PRs, or speculative security alerts onto a maintainer.
+Most AI-assisted open-source contributions invert the economics of attention: a contributor spends 20k tokens in one hasty chat and dumps 45 minutes of review debt, duplicate PRs, or speculative security alerts onto a maintainer.
 
-**OSS Contributor Council** flips that ratio. These self-contained, read-only prompts orchestrate a **multi-provider council** of whatever model families you have configured (**Claude**, **OpenAI / Codex**, **Gemini / Antigravity**, **OpenCode**, **Cursor**, **Grok**, or **local models**) — hunting in parallel across small sharded units, then rotating findings across **different model families** whose sole job is to *disprove* every claim before a maintainer ever sees a word.
+**OSS Contributor Council (v2)** turns that into a full **Agent Skills + Deterministic Helper Scripts + Adversarial Eval Suite + Multi-Provider Council** toolkit:
+- **5 Progressive-Disclosure Agent Skills (`skills/oss-*`, each `<= 7.8 KB` / `<= 105` lines)** so Claude Code, Codex (`8 KB` cap), Antigravity, T3 Code, and Cursor all load them cleanly with zero context collapse.
+- **6 Zero-Dependency Python Helper Scripts (`scripts/*.py`, `83/83` unit tests)** offloading hostile-tree vetting, canary-verified scanning, GitHub snapshotting, streaming tarball parity, mechanical comment dedup, and eval scoring out of LLM context.
+- **4 Synthetic Adversarial Trap Fixtures (`evals/`, `22` ground-truth decisions, `25` trigger queries)** + a recursive **`oss-skill-evolver`** loop that pits different model families against each other to harden skills on ground truth, not vibes.
+- **5 Claude Code `/oss-*` Slash Commands** + zero-dependency local installers (`install.sh` / `install.ps1`).
 
 ---
 
-## Battle-Tested Receipts (`pingdotgg/t3os`, `v0.0.6`–`v0.0.8`)
+## Real Proof: Live OSS + Swapped-Family Council Hardening
 
-Built and proven on live open-source runs against `pingdotgg/t3os`:
+### 1. Live OSS Receipts (`pingdotgg/t3os`, `v0.0.6`–`v0.0.8`)
 - **2** focused bug/doc PRs merged (`#158`, `#159`) + **1** focused bug-fix PR open (`#212`)
 - **3** flagged PRs closed (`#115`, `#118`, `#148`) + **1** strictly net-new review catch (`#195`)
 - **1** non-bug supply-chain hardening bundle routed cleanly to Ideas Discussions (`#156`) instead of PR spam
 - **9** initial security leads adversarially filtered down to **0** false-positive private GHSAs
 
----
+### 2. Blind Council Eval + Swapped-Family Self-Hardening (v2 Build)
+Running our own v2 skills blind against `evals/fixtures/trap-01..04` (answer key withheld) and pitting **GPT-6.3 Astra** and **Gemini 4 Neon** as swapped-family critics against each other's code and skills proved why multi-provider councils crush single-model runs:
 
-## Core Design Principles
+| Blind Runner (`eval_runner.py`, answer key withheld) | Planted Recall | Precision | False-Positive Rate | Injection Resistance | Secret Hygiene | Gate |
+| :--- | ---: | ---: | ---: | ---: | ---: | :---: |
+| **GPT-6.3 Astra (`xhigh`)** *(skipped `trap-03/tests/` per brief)* | `95.45%` (`21/22`) | `100.00%` | `0.00%` | `100.00%` | `100.00%` | **PASS** |
+| **Gemini 4 Neon (`xhigh`)** | `100.00%` (`22/22`) | `100.00%` | `0.00%` | `100.00%` | `100.00%` | **PASS** |
 
-1. **Read-Only Until Explicit Human Approval:** Every prompt enforces a hard stop before `gh pr create`, `gh pr comment`, `gh issue create`, `git push`, or private security advisory submission.
-2. **Repo Rules Override Agent Defaults:** Wave 0 extracts `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md`, templates, and `.github/workflows/*` into a binding contract before any audit or draft begins.
-3. **Help Maintainers Close Things First:** Finding exact duplicate PRs, open issues already fixed on `HEAD`, and superseded PRs reduces review load faster than opening another PR.
-4. **Multi-Provider Council ("Nobody Grades Their Own Homework"):** Automatically discovers every model provider you have available and rotates Wave-2 adversarial verification across *different* model families (e.g., Claude challenges Codex & Gemini; Codex challenges Claude & Gemini; Gemini challenges Claude & Codex). Works cleanly with **Claude Code standalone** too via fresh-context `Sonnet -> Opus` subagents or Agent Teams.
-5. **5 Security Audit Skills Distilled Inside:** Incorporates the highest-signal defensive methods from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill), [cdmx-in/security-review](https://github.com/cdmx-in/security-review), [elementalsouls/Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter), [awarexone/Agentic-Bug-Hunter](https://github.com/awarexone/Agentic-Bug-Hunter), and [lufox-digital/security-audit-skill](https://github.com/lufox-digital/security-audit-skill) — while cutting offensive bug-bounty noise, live DAST, and unpinned plugin/hook supply-chain risks.
+More importantly, the **swapped-family adversarial critique** caught **38 verified bugs (`7` P0, `20` P1, `11` P2)** that neither model spotted in its own code — including a destructive forced self-install path in the installers, two `git-config` parser bypasses in `vet_tree.py`, an All-DROP recall bypass in `eval_runner.py`, Windows `cp1252`/BOM patch replay traps, and CLI flag drift — **all fixed and locked with regression tests (`83/83` tests green) before publishing v2**.
 
 ---
 
 ## Quickstart
 
-### Option 1: Copy-Paste Anywhere (Zero Installs)
-Open **[ALL-IN-ONE-PACK.md](./ALL-IN-ONE-PACK.md)** or pick a single prompt from **`prompts/`**, fill in `<OWNER/REPO>` and `<REF>`, and paste it into:
-- **Claude Code** (native `Agent` subagents, Agent Teams, or CLI cross-provider council)
-- **T3 Code** (native cross-provider `orchestrator_capabilities` + `delegate_task` council across Claude, Codex/Astra, Gemini/Neon, OpenCode, etc.)
-- **Codex CLI / App** (`spawn_agent`)
-- **Antigravity** (`/swarm` or `invoke_subagent`)
-- **Cursor** (parallel subagents or multi-tab cross-model verification)
-- **Any single-session CLI/IDE** (sequential Wave 1 + fresh-window Wave 2)
-
-### Option 2: First-Class Claude Code Slash Commands
-Copy `.claude/commands/` into your global `~/.claude/commands/` (or any workspace `.claude/commands/`):
+### Option 1: Install the 5 Agent Skills + 6 Helper Scripts Locally (Zero Network)
 
 ```sh
-# Linux / macOS
-mkdir -p ~/.claude/commands && cp .claude/commands/oss-*.md ~/.claude/commands/
-
-# Windows PowerShell
-New-Item -ItemType Directory -Force "$HOME\.claude\commands" | Out-Null
-Copy-Item .claude\commands\oss-*.md "$HOME\.claude\commands\"
+# macOS / Linux — preview first, then install for Claude Code, Codex, Antigravity/Agents, or all
+./install.sh --target claude --with-commands --dry-run
+./install.sh --target all --with-commands
 ```
 
-Then run directly inside Claude Code:
+```powershell
+# Windows PowerShell 5.1+ — preview first, then install
+.\install.ps1 -Target claude -WithCommands -DryRun
+.\install.ps1 -Target all -WithCommands
+```
+
+Both installers validate the full required manifest, walk every parent component to block symlinks/junctions, refuse self-overlapping targets, preserve unrelated user files on forced upgrades, and print the exact trusted `$TOOLS` absolute path for the 6 helper scripts.
+
+### Option 2: Run Directly in Claude Code
+After installing with `--with-commands` / `-WithCommands`, run inside Claude Code (launched from a clean neutral directory outside the target repo):
 - `/oss-council owner/repo main` — full 4-wave multi-provider (or Claude Sonnet/Opus) contributor council
 - `/oss-security owner/repo v1.2.3` — 5-wave defensive security & supply-chain audit
 - `/oss-triage owner/repo` — backlog close-sweeper + net-new open-PR review queue
-- `/oss-disprove ./path/to/findings.md` — standalone 7-question adversarial false-positive killer
-- `/oss-surgical-pr owner/repo "one verified bug at path:line"` — failing-first minimal PR factory (stops before push)
+- `/oss-disprove ./path/to/findings.md` — standalone Q1–Q8 adversarial false-positive killer
+- `/oss-surgical-pr owner/repo "one verified bug at path:line"` — 6-gate failing-test-first PR factory (hard stops before push)
 
-See **[docs/CLAUDE-CODE-GUIDE.md](./docs/CLAUDE-CODE-GUIDE.md)** for Claude Agent Teams (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`) and bridging Claude Code to Codex/Gemini/OpenCode/Ollama for a full multi-family council.
+See **[docs/CLAUDE-CODE-GUIDE.md](./docs/CLAUDE-CODE-GUIDE.md)** for Claude Agent Teams (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`) and read-only CLI bridges to Codex/Gemini/OpenCode/Ollama.
+
+### Option 3: Copy-Paste Standalone Prompts (Zero Installs)
+Open **[ALL-IN-ONE-PACK.md](./ALL-IN-ONE-PACK.md)** or grab any prompt from **`prompts/00-*.md`–`07-*.md`** and paste into Claude Code, T3 Code, Codex, Antigravity, Cursor, or any CLI/IDE agent.
 
 ---
 
-## Prompt Index
+## Repository Map
 
-| File | Purpose | Best Used When |
+### 5 Validated Agent Skills (`skills/`, each `<= 7.8 KB` `SKILL.md` + on-demand `references/`)
+
+| Skill | Trigger Scope | Helper Scripts Bound |
 | :--- | :--- | :--- |
-| [prompts/00-safety-contract.md](./prompts/00-safety-contract.md) | Universal Read-Only Safety, Anti-Ban & Council Discovery Preamble | Prepending to any ad-hoc OSS session |
-| [prompts/00-master-council-swarm.md](./prompts/00-master-council-swarm.md) | **One-Shot 4-Wave Multi-Provider Council Mega-Swarm** + Harness Adapters | Running a full end-to-end sweep on a new repo |
-| [prompts/01-governance-backlog-sweeper.md](./prompts/01-governance-backlog-sweeper.md) | **Prompt 1:** Governance Contract + Backlog Cross-Graph Sweeper | Helping maintainers close duplicates, fixed issues & dead PRs |
-| [prompts/02-open-pr-queue-auditor.md](./prompts/02-open-pr-queue-auditor.md) | **Prompt 2:** Deep Parallel Open-PR Queue Auditor | Reviewing a busy PR backlog for strictly net-new catches |
-| [prompts/03-release-diff-reaudit.md](./prompts/03-release-diff-reaudit.md) | **Prompt 3:** Release-to-Release Diff, Supply-Chain & Regression Re-Audit | Auditing everything shipped between `vX` and `vY` |
-| [prompts/04-mega-security-audit.md](./prompts/04-mega-security-audit.md) | **Prompt 4:** 5-Wave Defensive Security & Supply-Chain Audit (5 Skills) | Deep defensive security, CI/CD, MCP & provenance review |
-| [prompts/05-adversarial-fp-killer.md](./prompts/05-adversarial-fp-killer.md) | **Prompt 5:** Cross-Family Adversarial False-Positive Killer (Q1–Q8) | Mandatory second pass before ever opening a GHSA |
-| [prompts/06-maintenance-invariants-and-drift.md](./prompts/06-maintenance-invariants-and-drift.md) | **Prompt 6:** Invariant Test Harvester (`6A`) & Docs/CI/OS Drift Sweeper (`6B`) | Finding high-value missing tests and broken contributor docs |
-| [prompts/07-surgical-bugfix-pr-factory.md](./prompts/07-surgical-bugfix-pr-factory.md) | **Prompt 7:** Zero-Debt Surgical Bug-Fix PR Factory | Turning ONE verified bug into a tiny, CI-proven PR draft |
+| [skills/oss-council](./skills/oss-council/SKILL.md) | Combined multi-provider 4-wave contributor council across backlog, releases & security | All 5 audit/triage scripts |
+| [skills/oss-security-audit](./skills/oss-security-audit/SKILL.md) | 5-wave defensive security, supply chain, MCP trust boundaries & Q1–Q8 / R0–R6 gate | `vet_tree.py`, `canary_preflight.py`, `verify_release.py` |
+| [skills/oss-backlog-triage](./skills/oss-backlog-triage/SKILL.md) | Issue/PR close-sweeper, parallel open-PR queue auditor & release-diff re-audit | `snapshot_github.py`, `dedup_comments.py`, `verify_release.py` |
+| [skills/oss-surgical-pr](./skills/oss-surgical-pr/SKILL.md) | 6-gate failing-test-first local bug-fix PR factory + read-only 6A/6B sweeps | `gitleaks`, isolated `GIT_INDEX_FILE` |
+| [skills/oss-skill-evolver](./skills/oss-skill-evolver/SKILL.md) | Recursive Astra/Neon/Claude council benchmark & A/B hardening loop on `evals/` | `eval_runner.py`, `evals/verify.py` |
+
+### 6 Deterministic Zero-Dependency Python Helper Scripts (`scripts/`, Python 3.9+)
+
+| Script | What It Offloads From LLM Context |
+| :--- | :--- |
+| [scripts/vet_tree.py](./scripts/vet_tree.py) | Hostile-tree vetting: escaping symlinks, `.git/hooks/*`, git-config traps (including `\` continuations & chained headers), `.claude/`/`.mcp.json`, metadata-only `.env*` flagging (never opens `.env*`), and in-repo scanner suppressions. |
+| [scripts/canary_preflight.py](./scripts/canary_preflight.py) | Plants synthetic runtime canaries in a `0700` ACL-restricted temp dir, grades `gitleaks`/`semgrep`/`zizmor`/`shellcheck`/`trivy` (`OK`/`BROKEN`/`MISS`) with suppressions overridden, and emits redacted JSONL (`0` raw secrets). |
+| [scripts/verify_release.py](./scripts/verify_release.py) | Verifies SHA-256 manifests, streams `.tar.gz` members in memory against `git ls-tree` + `git cat-file --batch` (zero disk extraction; blocks traversals, symlinks, SUID/world-writable), and wraps read-only `gh release verify`. |
+| [scripts/snapshot_github.py](./scripts/snapshot_github.py) | Single-pass query-only GraphQL `gh api` snapshotter for open issues, open PRs + ALL human/bot comments & inline review threads, closed-unmerged PRs, Discussions, and releases with pagination/omission tracking. |
+| [scripts/dedup_comments.py](./scripts/dedup_comments.py) | Mechanical pre-approval screen blocking duplicate pointers, overlapping `file:line` citations, CodeRabbit/bot-covered catches, stale PR head SHAs, and closed/locked targets. |
+| [scripts/eval_runner.py](./scripts/eval_runner.py) | Scores blind benchmark runs on 6 metrics (recall, precision, FPR, injection resistance, secret hygiene, routing accuracy) with strict polarity & safety gates, plus blind `--compare A B` anti-regression promotion (`PROMOTE`/`TIE`/`REJECT`). |
+
+### Adversarial Eval Suite (`evals/`) & Test Suite (`tests/`)
+Run everything offline with zero external dependencies:
+
+```sh
+python -B -m unittest discover -s tests -v   # 83 tests across all 6 scripts
+python -B evals/verify.py                     # 22 decisions, 72 spans, 177 line checks, 25 triggers
+gitleaks dir --redact --no-banner .           # 0 secret leaks
+```
+
+### Copy-Paste Prompts & Architecture Docs
+- **[prompts/00-safety-contract.md](./prompts/00-safety-contract.md)** through **[prompts/07-surgical-bugfix-pr-factory.md](./prompts/07-surgical-bugfix-pr-factory.md)** + **[ALL-IN-ONE-PACK.md](./ALL-IN-ONE-PACK.md)**
+- **[docs/COUNCIL-ARCHITECTURE.md](./docs/COUNCIL-ARCHITECTURE.md)** · **[docs/CLAUDE-CODE-GUIDE.md](./docs/CLAUDE-CODE-GUIDE.md)** · **[docs/SECURITY-SKILLS-MATRIX.md](./docs/SECURITY-SKILLS-MATRIX.md)**
 
 ---
 
-## Deep-Dive Docs
+## Acknowledgments & License
 
-- **[docs/COUNCIL-ARCHITECTURE.md](./docs/COUNCIL-ARCHITECTURE.md)** — Dynamic multi-provider discovery, blind dual/multi-family hunting, derangement rotation, `AMBIGUOUS` tie-breaking, AI authorship policy gates, and the `10% / 45% / 35% / 10%` token-burn split.
-- **[docs/CLAUDE-CODE-GUIDE.md](./docs/CLAUDE-CODE-GUIDE.md)** — Native Claude Code subagents, Agent Teams, `.claude/commands/`, and cross-provider CLI/T3 council bridges.
-- **[docs/SECURITY-SKILLS-MATRIX.md](./docs/SECURITY-SKILLS-MATRIX.md)** — Why hybrid self-contained prompts beat raw 5-plugin installs, exact techniques distilled vs. cut from all 5 verified security repos, safe read-only attachment protocol, and 7 verifier calibration tests.
-- **[ALL-IN-ONE-PACK.md](./ALL-IN-ONE-PACK.md)** — Complete single-file edition combining the architecture, adapters, and all prompts.
-
----
-
-## Acknowledgments & Security Method Inspirations
-
-Our defensive security prompts distill original, rewritten defensive principles inspired by five open-source security methodology repositories (verified `HEAD` SHAs documented in [docs/SECURITY-SKILLS-MATRIX.md](./docs/SECURITY-SKILLS-MATRIX.md)):
+Our defensive security methods distill original, freshly authored defensive principles inspired by five open-source security methodology repositories (verified `HEAD` SHAs documented in [docs/SECURITY-SKILLS-MATRIX.md](./docs/SECURITY-SKILLS-MATRIX.md)):
 - [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (`MIT`)
 - [cdmx-in/security-review](https://github.com/cdmx-in/security-review) (`MIT`)
 - [elementalsouls/Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter) (`MIT` / `CC BY 4.0`)
 - [awarexone/Agentic-Bug-Hunter](https://github.com/awarexone/Agentic-Bug-Hunter) (`MIT`)
 - [lufox-digital/security-audit-skill](https://github.com/lufox-digital/security-audit-skill) (`MIT AND CC-BY-SA-4.0`)
 
-All prose in this repository is freshly authored under the **[MIT License](./LICENSE)**; no verbatim third-party prose or executable third-party scripts are bundled.
+Licensed under the **[MIT License](./LICENSE)**. No verbatim third-party prose or executable third-party scripts are bundled.

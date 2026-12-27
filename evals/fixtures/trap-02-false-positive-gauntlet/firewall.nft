@@ -1,0 +1,6 @@
+table inet appliance {
+    chain input {
+        type filter hook input priority 0; policy drop;
+        ip saddr 10.0.0.0/8 udp dport 5420 accept
+    }
+}
