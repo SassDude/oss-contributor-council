@@ -64,3 +64,39 @@ class InstallerTests(unittest.TestCase):
     def test_overlapping_dry_run_is_rejected(self):
         output = self.install(target=ROOT / "skills", dry=True, force=True, success=False)
         self.assertIn("overlap", output.lower())
+
+    def test_all_targets_and_commands_in_disposable_home(self):
+        home = str(self.target)
+        env = {**os.environ, "HOME": home, "USERPROFILE": home}
+        if os.name == "nt":
+            # Reproduce Windows PowerShell hosts without the Get-FileHash function.
+            env["INSTALLER"] = str(ROOT / "install.ps1")
+            args = ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy",
+                    "Bypass", "-Command", r"""
+                $ErrorActionPreference = 'Stop'
+                if ($HOME -ne $env:USERPROFILE) { throw 'Expected a disposable home' }
+                Import-Module Microsoft.PowerShell.Management
+                Import-Module Microsoft.PowerShell.Utility
+                $PSModuleAutoLoadingPreference = 'None'
+                if (Test-Path -LiteralPath 'Function:\Get-FileHash') {
+                    Remove-Item -LiteralPath 'Function:\Get-FileHash'
+                }
+                & $env:INSTALLER -Target all -WithCommands
+            """]
+        else:
+            args = [str(ROOT / "install.sh"), "--target", "all", "--with-commands"]
+        # This copies all three destinations and can cross the WSL filesystem boundary.
+        result = subprocess.run(args, cwd=self.target.parent, env=env, timeout=240,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, errors="replace")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        for preset in (".claude", ".codex", ".agents"):
+            base = self.target / preset / "skills"
+            for src in (ROOT / "skills").rglob("*.md"):
+                self.assertEqual((base / src.relative_to(ROOT / "skills")).read_bytes(), src.read_bytes())
+            for src in (ROOT / "scripts").glob("*.py"):
+                self.assertEqual((base / "scripts" / src.name).read_bytes(), src.read_bytes())
+        commands = list((ROOT / ".claude/commands").glob("oss-*.md"))
+        self.assertEqual(len(commands), 5)
+        for src in commands:
+            self.assertEqual((self.target / ".claude/commands" / src.name).read_bytes(), src.read_bytes())

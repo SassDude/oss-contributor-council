@@ -479,13 +479,29 @@ function Get-NonIgnoredFilesInTree {
     return @($results | Sort-Object -Property RelativePath)
 }
 
+function Get-CouncilFileDigest {
+    param([string]$LiteralPath)
+    # Get-FileHash can be unavailable when a different shell starts PowerShell 5.1.
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $stream = [System.IO.File]::OpenRead($LiteralPath)
+        try {
+            return [System.BitConverter]::ToString($sha.ComputeHash($stream))
+        } finally {
+            $stream.Dispose()
+        }
+    } finally {
+        $sha.Dispose()
+    }
+}
+
 function Test-FilesIdentical {
     param(
         [string]$PathA,
         [string]$PathB
     )
-    $hashA = (Get-FileHash -LiteralPath $PathA -Algorithm SHA256).Hash
-    $hashB = (Get-FileHash -LiteralPath $PathB -Algorithm SHA256).Hash
+    $hashA = Get-CouncilFileDigest -LiteralPath $PathA
+    $hashB = Get-CouncilFileDigest -LiteralPath $PathB
     return ($hashA -eq $hashB)
 }
 
