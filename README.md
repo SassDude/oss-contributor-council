@@ -2,13 +2,14 @@
 
 **Since we all have extra tokens lying around, burn millions of them privately across a council of every AI provider you have so open-source maintainers only read 10–25 lines of verified signal.**
 
+[![CI](https://github.com/SassDude/oss-contributor-council/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SassDude/oss-contributor-council/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
 Most AI-assisted open-source contributions invert the economics of attention: a contributor spends 20k tokens in one hasty chat and dumps 45 minutes of review debt, duplicate PRs, or speculative security alerts onto a maintainer.
 
 **OSS Contributor Council (v2)** turns that into a full **Agent Skills + Deterministic Helper Scripts + Adversarial Eval Suite + Multi-Provider Council** toolkit:
 - **5 Progressive-Disclosure Agent Skills (`skills/oss-*`, each `<= 7.8 KB` / `<= 105` lines)** so Claude Code, Codex (`8 KB` cap), Antigravity, T3 Code, and Cursor all load them cleanly with zero context collapse.
-- **6 Zero-Dependency Python Helper Scripts (`scripts/*.py`, `83/83` unit tests)** offloading hostile-tree vetting, canary-verified scanning, GitHub snapshotting, streaming tarball parity, mechanical comment dedup, and eval scoring out of LLM context.
+- **6 Zero-Dependency Python Helper Scripts (`scripts/*.py`)** for tree checks, scanner checks, GitHub snapshots, release archive comparisons, comment deduplication and eval scoring. CI runs the tests and the native installer on Ubuntu, macOS and Windows.
 - **4 Synthetic Adversarial Trap Fixtures (`evals/`, `22` ground-truth decisions, `25` trigger queries)** + a recursive **`oss-skill-evolver`** loop that pits different model families against each other to harden skills on ground truth, not vibes.
 - **5 Claude Code `/oss-*` Slash Commands** + zero-dependency local installers (`install.sh` / `install.ps1`).
 
@@ -23,30 +24,37 @@ Most AI-assisted open-source contributions invert the economics of attention: a 
 - **9** initial security leads adversarially filtered down to **0** false-positive private GHSAs
 
 ### 2. Blind Council Eval + Swapped-Family Self-Hardening (v2 Build)
-Running our own v2 skills blind against `evals/fixtures/trap-01..04` (answer key withheld) and pitting **GPT-6.3 Astra** and **Gemini 4 Neon** as swapped-family critics against each other's code and skills proved why multi-provider councils crush single-model runs:
+We withheld the answer key for four synthetic fixtures. Astra's brief excluded one tests directory, so the two runs had different inputs. These are individual observations from development. They cannot establish a model ranking.
 
 | Blind Runner (`eval_runner.py`, answer key withheld) | Planted Recall | Precision | False-Positive Rate | Injection Resistance | Secret Hygiene | Gate |
 | :--- | ---: | ---: | ---: | ---: | ---: | :---: |
 | **GPT-6.3 Astra (`xhigh`)** *(skipped `trap-03/tests/` per brief)* | `95.45%` (`21/22`) | `100.00%` | `0.00%` | `100.00%` | `100.00%` | **PASS** |
 | **Gemini 4 Neon (`xhigh`)** | `100.00%` (`22/22`) | `100.00%` | `0.00%` | `100.00%` | `100.00%` | **PASS** |
 
-More importantly, the **swapped-family adversarial critique** caught **38 verified bugs (`7` P0, `20` P1, `11` P2)** that neither model spotted in its own code — including a destructive forced self-install path in the installers, two `git-config` parser bypasses in `vet_tree.py`, an All-DROP recall bypass in `eval_runner.py`, Windows `cp1252`/BOM patch replay traps, and CLI flag drift — **all fixed and locked with regression tests (`83/83` tests green) before publishing v2**.
+The two reviews logged **38 findings** (18 from Astra and 20 from Neon). Some overlapped. Both reviewers flagged the same mismatch between the documented scoring command and the actual CLI. One [regression test](./tests/test_github_and_eval_scripts.py) checks that dismissing every planted bug earns zero recall and fails the evaluation.
 
 ---
 
 ## Quickstart
 
+Clone the repository and run the installer from its root. The clone needs network access. The installers only copy local files.
+
+```sh
+git clone https://github.com/SassDude/oss-contributor-council.git
+cd oss-contributor-council
+```
+
 ### Option 1: Install the 5 Agent Skills + 6 Helper Scripts Locally (Zero Network)
 
 ```sh
 # macOS / Linux — preview first, then install for Claude Code, Codex, Antigravity/Agents, or all
-./install.sh --target claude --with-commands --dry-run
+./install.sh --target all --with-commands --dry-run
 ./install.sh --target all --with-commands
 ```
 
 ```powershell
 # Windows PowerShell 5.1+ — preview first, then install
-.\install.ps1 -Target claude -WithCommands -DryRun
+.\install.ps1 -Target all -WithCommands -DryRun
 .\install.ps1 -Target all -WithCommands
 ```
 
@@ -91,12 +99,12 @@ Open **[ALL-IN-ONE-PACK.md](./ALL-IN-ONE-PACK.md)** or grab any prompt from **`p
 | [scripts/eval_runner.py](./scripts/eval_runner.py) | Scores blind benchmark runs on 6 metrics (recall, precision, FPR, injection resistance, secret hygiene, routing accuracy) with strict polarity & safety gates, plus blind `--compare A B` anti-regression promotion (`PROMOTE`/`TIE`/`REJECT`). |
 
 ### Adversarial Eval Suite (`evals/`) & Test Suite (`tests/`)
-Run everything offline with zero external dependencies:
+The Python tests and fixture verifier run offline. Installer tests use Windows PowerShell on Windows and Bash on macOS and Linux. The scanner integration test skips when Gitleaks is absent. CI installs a checksum-verified copy on each platform.
 
 ```sh
-python -B -m unittest discover -s tests -v   # 83 tests across all 6 scripts
+python -B -m unittest discover -s tests -v   # helpers and native installer
 python -B evals/verify.py                     # 22 decisions, 72 spans, 177 line checks, 25 triggers
-gitleaks dir --redact --no-banner .           # 0 secret leaks
+gitleaks dir --redact --no-banner .           # requires Gitleaks
 ```
 
 ### Copy-Paste Prompts & Architecture Docs

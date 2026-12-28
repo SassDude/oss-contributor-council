@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install Gitleaks from a verified release archive
+        shell: pwsh
+        run: |
+          $version = '8.30.1'
+          # SHA-256 of each release archive, independent of the downloaded file.
+          $packages = @{
+            'Linux-X64' = @('linux_x64.tar.gz', '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb')
+            'macOS-ARM64' = @('darwin_arm64.tar.gz', 'b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5')
+            'macOS-X64' = @('darwin_x64.tar.gz', 'dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709')
+            'Windows-X64' = @('windows_x64.zip', 'd29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e')
+          }
+          $platform = "$env:RUNNER_OS-$env:RUNNER_ARCH"
+          if (!$packages.ContainsKey($platform)) { throw "Unknown platform $platform" }
+          $suffix, $digest = $packages[$platform]
+          $file = "gitleaks_$($version)_$suffix"
+          $archive = Join-Path $env:RUNNER_TEMP $file
+          $bin = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'gitleaks-bin')
+          Invoke-WebRequest "https://github.com/gitleaks/gitleaks/releases/download/v$version/$file" -OutFile $archive -MaximumRetryCount 2
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $digest) { throw "Digest mismatch for $file" }
+          if ($IsWindows) {
+            Expand-Archive -LiteralPath $archive -DestinationPath $bin.FullName
+          } else {
+            tar -xzf $archive -C $bin.FullName gitleaks
+            if ($LASTEXITCODE) { throw "Extraction failed for $file" }
+          }
+          $bin.FullName >> $env:GITHUB_PATH
+
+      - name: Check Bash syntax and executable bit
+        shell: bash
+        run: |
+          bash -n install.sh
+          test "$(git ls-files -s install.sh | cut -d ' ' -f 1)" = 100755
+      - name: Preview all Bash installation targets
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          home="$(cd -P "$RUNNER_TEMP" && pwd -P)/preview-home"
+          HOME="$home" ./install.sh --target all --with-commands --dry-run
+          test ! -e "$home"
+      - name: Preview all Windows PowerShell installation targets
+        if: runner.os == 'Windows'
+        shell: powershell
+        env:
+          USERPROFILE: ${{ runner.temp }}\preview-home
+        run: |
+          if ($HOME -ne $env:USERPROFILE) { throw 'Expected an isolated PowerShell home' }
+          .\install.ps1 -Target all -WithCommands -DryRun
+          # PowerShell itself can create AppData\Roaming at startup.
+          foreach ($target in '.claude', '.codex', '.agents') {
+            if (Test-Path -LiteralPath (Join-Path $HOME $target)) { throw "Dry run wrote to $target" }
+          }
+      - name: Check Python helpers and native installer
+        run: python -B -m unittest discover -s tests -v
+      - name: Verify offline fixture inventory and citations
+        run: python -B evals/verify.py
+      - name: Check the working tree with redacted output
+        run: gitleaks dir --redact --no-banner .

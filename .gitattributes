@@ -1,0 +1,6 @@
+# Keep installed files byte-identical across Git for Windows and Unix.
+*.sh text eol=lf
+*.ps1 text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
